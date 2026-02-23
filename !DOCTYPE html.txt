@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Aptitude Quiz App</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg,#141e30,#243b55);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    margin:0;
+}
+
+.quiz-box{
+    background:#fff;
+    width:95%;
+    max-width:500px;
+    padding:20px;
+    border-radius:15px;
+    box-shadow:0 15px 30px rgba(0,0,0,0.3);
+    animation:fadeIn 0.5s ease-in-out;
+}
+
+@keyframes fadeIn{
+    from{opacity:0; transform:translateY(20px);}
+    to{opacity:1; transform:translateY(0);}
+}
+
+h2{text-align:center;}
+
+.progress{
+    height:8px;
+    background:#ddd;
+    border-radius:10px;
+    overflow:hidden;
+    margin-bottom:10px;
+}
+
+.progress-bar{
+    height:100%;
+    width:100%;
+    background:#243b55;
+    transition:width 1s linear;
+}
+
+.timer{
+    text-align:right;
+    font-weight:bold;
+    margin-bottom:10px;
+}
+
+.option{
+    background:#f1f1f1;
+    padding:10px;
+    margin:8px 0;
+    border-radius:8px;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+.option:hover{
+    background:#243b55;
+    color:white;
+}
+
+.correct{
+    background:#4CAF50 !important;
+    color:white;
+}
+
+.wrong{
+    background:#f44336 !important;
+    color:white;
+}
+
+button{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border:none;
+    background:#141e30;
+    color:white;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+button:disabled{
+    background:gray;
+}
+
+.result{
+    text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="quiz-box">
+    <h2>Aptitude Quiz</h2>
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="timer">Time: <span id="time">20</span>s</div>
+    <div id="question"></div>
+    <div id="options"></div>
+    <button id="nextBtn" disabled>Next</button>
+    <div id="result" class="result"></div>
+</div>
+
+<script>
+
+const questions = [
+
+{question:"If 2x = 10, what is x?", options:["2","3","5","10"], answer:2},
+
+{question:"What is 25% of 200?", options:["25","50","75","100"], answer:1},
+
+{question:"Find next number: 2, 4, 8, 16, ?", options:["18","24","32","30"], answer:2},
+
+{question:"A train travels 60 km in 1 hour. Distance in 3 hours?", options:["120","150","180","200"], answer:2},
+
+{question:"If 5 men can complete a work in 10 days, how many days for 1 man?", options:["10","20","30","50"], answer:3},
+
+{question:"Simplify: 15 + 5 × 2", options:["40","25","20","30"], answer:1},
+
+{question:"Find LCM of 4 and 6", options:["12","24","6","18"], answer:0},
+
+{question:"Find HCF of 12 and 18", options:["6","3","9","12"], answer:0},
+
+{question:"What is 7²?", options:["14","49","21","42"], answer:1},
+
+{question:"If SP=120 and CP=100, profit %?", options:["10%","15%","20%","25%"], answer:2},
+
+{question:"Find missing number: 3, 6, 12, 24, ?", options:["36","48","30","60"], answer:1},
+
+{question:"Average of 10,20,30?", options:["20","25","15","10"], answer:0},
+
+{question:"Probability of getting head in coin toss?", options:["1","0","1/2","2"], answer:2},
+
+{question:"Square root of 144?", options:["10","11","12","14"], answer:2},
+
+{question:"If A=1, B=2, what is CAT?", options:["24","21","20","22"], answer:0},
+
+{question:"If 8x = 64, x=?", options:["6","7","8","9"], answer:2},
+
+{question:"Simple interest on 1000 at 10% for 1 year?", options:["50","100","150","200"], answer:1},
+
+{question:"Next number: 1, 1, 2, 3, 5, ?", options:["6","7","8","9"], answer:2},
+
+{question:"If 20% of x is 40, x=?", options:["200","150","180","160"], answer:0},
+
+{question:"Time for 100m at 50m/s?", options:["2s","4s","5s","10s"], answer:0}
+
+];
+
+let shuffled = questions.sort(()=>Math.random()-0.5);
+let current = 0;
+let score = 0;
+let timer;
+let timeLeft = 20;
+
+const questionEl = document.getElementById("question");
+const optionsEl = document.getElementById("options");
+const nextBtn = document.getElementById("nextBtn");
+const resultEl = document.getElementById("result");
+const timeEl = document.getElementById("time");
+const progressBar = document.getElementById("progressBar");
+
+function startTimer(){
+    timeLeft = 20;
+    timeEl.innerText = timeLeft;
+    progressBar.style.width="100%";
+
+    timer = setInterval(()=>{
+        timeLeft--;
+        timeEl.innerText = timeLeft;
+        progressBar.style.width = (timeLeft/20)*100 + "%";
+
+        if(timeLeft<=0){
+            clearInterval(timer);
+            revealAnswer();
+            nextBtn.disabled=false;
+        }
+    },1000);
+}
+
+function loadQuestion(){
+    clearInterval(timer);
+    nextBtn.disabled = true;
+    optionsEl.innerHTML="";
+    resultEl.innerHTML="";
+    const q = shuffled[current];
+    questionEl.innerText = `Q${current+1}. ${q.question}`;
+
+    q.options.forEach((opt,index)=>{
+        const div=document.createElement("div");
+        div.classList.add("option");
+        div.innerText=opt;
+        div.onclick=()=>selectAnswer(index,div);
+        optionsEl.appendChild(div);
+    });
+
+    startTimer();
+}
+
+function selectAnswer(index){
+    clearInterval(timer);
+    revealAnswer();
+    if(index===shuffled[current].answer){
+        score++;
+    }
+    nextBtn.disabled=false;
+}
+
+function revealAnswer(){
+    const options=document.querySelectorAll(".option");
+    options.forEach((opt,i)=>{
+        if(i===shuffled[current].answer){
+            opt.classList.add("correct");
+        }else{
+            opt.classList.add("wrong");
+        }
+        opt.onclick=null;
+    });
+}
+
+nextBtn.onclick=()=>{
+    current++;
+    if(current<shuffled.length){
+        loadQuestion();
+    }else{
+        showResult();
+    }
+};
+
+function showResult(){
+    questionEl.innerHTML="";
+    optionsEl.innerHTML="";
+    nextBtn.style.display="none";
+    progressBar.style.width="0%";
+
+    let message="";
+    if(score>=16){
+        message="Excellent Performance 🎉";
+    }else if(score>=10){
+        message="Good Job 👍";
+    }else{
+        message="Keep Practicing 💪";
+    }
+
+    resultEl.innerHTML=
+    `<h3>Your Score: ${score} / ${shuffled.length}</h3>
+     <p>${message}</p>
+     <button onclick="location.reload()">Restart Quiz</button>`;
+}
+
+loadQuestion();
+
+</script>
+
+</body>
+</html>
